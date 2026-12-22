@@ -18,3 +18,5 @@ generated-src/
 .env
 *.password
 *.apk
+__pycache__/
+*.py[cod]
