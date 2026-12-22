@@ -60,6 +60,16 @@ class OctopusExtractor(private val client: OkHttpClient) {
                 }
             }
         }
+        // Nessuki: keep the master playlist intact so MPV can select matching audio
+        // and seek without converting HLS to DASH. Keep fixed DASH qualities available.
+        if (lines.any { it.trim().startsWith("#EXT-X-STREAM-INF:") }) {
+            videos += Video(
+                videoTitle = "HLS Auto",
+                videoUrl = masterUrl.toString(),
+                headers = videoHeaders,
+                subtitleTracks = subtitles,
+            )
+        }
         return videos
     }
 

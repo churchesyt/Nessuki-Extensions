@@ -295,8 +295,8 @@ abstract class HentaiHaven :
 
     companion object {
         private const val PREF_QUALITY_KEY = "preferred_quality"
-        private const val PREF_QUALITY_DEFAULT = "1080p"
-        private val QUALITY_OPTIONS = listOf("1080p", "720p", "360p")
+        private const val PREF_QUALITY_DEFAULT = "HLS Auto"
+        private val QUALITY_OPTIONS = listOf("HLS Auto", "1080p", "720p", "360p")
 
         private const val ANIME_LIST_SELECTOR = "a[href^='/watch/']:has(img)"
         private const val NEXT_PAGE_SELECTOR =
