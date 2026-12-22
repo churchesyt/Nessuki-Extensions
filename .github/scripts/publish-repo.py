@@ -19,7 +19,7 @@ LANGUAGE_REGEX = re.compile(r"aniyomi-([^.]+)")
 
 @cache
 def aapt() -> Path:
-    *_, build_tools = (Path(os.environ["ANDROID_HOME"]) / "build-tools").iterdir()
+    build_tools = Path(os.environ["BUILD_TOOLS"])
     return build_tools / "aapt"
 
 # Artifacts downloaded from the build jobs: one APK per extension plus the source metadata JSON
@@ -33,8 +33,8 @@ REPO_ICON_DIR = REPO_DIR / "icon"
 REPO_APK_DIR.mkdir(parents=True, exist_ok=True)
 REPO_ICON_DIR.mkdir(parents=True, exist_ok=True)
 
-APK_BASE_URL = "https://cdn.jsdelivr.net/gh/yuzono/anime-repo@repo/apk"
-ICON_BASE_URL = "https://cdn.jsdelivr.net/gh/yuzono/anime-repo@repo/icon"
+APK_BASE_URL = "https://raw.githubusercontent.com/churchesyt/Nessuki-Extensions-Repo/main/apk"
+ICON_BASE_URL = "https://raw.githubusercontent.com/churchesyt/Nessuki-Extensions-Repo/main/icon"
 
 to_delete: list[str] = json.loads(sys.argv[1])
 # Every extension was rebuilt from scratch: the build output is the source of truth, so
@@ -127,13 +127,18 @@ for directory, keep in referenced.items():
             print(f"removing unreferenced {file.relative_to(REPO_DIR)}")
             file.unlink()
 
+fingerprint = os.environ["SIGNER_SHA256"]
+if not re.fullmatch("[0-9a-f]{64}", fingerprint) or not new_extensions:
+    raise ValueError("Missing verified signing identity or no new extensions")
+website = "https://github.com/churchesyt/Nessuki-Extensions"
+meta = dict(name="Nessuki Extensions", shortName="NS", website=website,
+            author="churchesyt", signingKeyFingerprint=fingerprint)
+(REPO_DIR / "repo.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 index = index_pb2.Index(
-    name="Yūzōnō",
-        badgeLabel="Yū",
-        signingKey="cbec121aa82ebb02aaa73806992e0368a97d47b5451ed6524816d03084c45905",
-        contact=index_pb2.Contact(
-            website="https://yuzono.github.io", discord="https://discord.gg/85MZhUX688"
-    ),
+    name=meta["name"],
+    badgeLabel=meta["shortName"],
+    signingKey=fingerprint,
+    contact=index_pb2.Contact(website=website),
     extensionList=index_pb2.ExtensionList(extensions=all_extensions),
 )
 

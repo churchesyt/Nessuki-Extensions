@@ -1,0 +1,107 @@
+name: Nessuki Extensions
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'src/**'
+      - 'lib/**'
+      - 'lib-multisrc/**'
+      - 'core/**'
+      - 'common/**'
+      - 'compiler/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - '.github/nessuki-modules.txt'
+      - '.github/workflows/nessuki.yml'
+      - '.github/scripts/publish-repo.py'
+permissions:
+  contents: read
+concurrency:
+  group: nessuki-catalog
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'churchesyt/Nessuki-Extensions' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+      - name: Check and sign selected extensions
+        shell: bash
+        env:
+          KEY_B64: ${{ secrets.SIGNING_KEY }}
+          ALIAS: ${{ secrets.ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f signingkey.jks' EXIT
+          printf '%s' "$KEY_B64" | base64 --decode > signingkey.jks
+          unset KEY_B64
+          tasks=()
+          while read -r module; do
+            [[ "$module" =~ ^[a-z0-9_-]+/[a-z0-9_-]+$ && -f "src/$module/build.gradle.kts" ]]
+            project=":src:${module//\//:}"
+            tasks+=("$project:spotlessCheck" "$project:assembleRelease")
+          done < .github/nessuki-modules.txt
+          (( ${#tasks[@]} > 0 ))
+          ./gradlew "${tasks[@]}" --no-daemon --max-workers=3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signed-extensions
+          if-no-files-found: error
+          path: |
+            src/**/build/outputs/apk/release/*.apk
+            src/**/build/keiyoushi-source-info.json
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: signed-extensions
+          path: ~/apk-artifacts
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: churchesyt/Nessuki-Extensions-Repo
+          ref: main
+          path: repo
+          ssh-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
+      - name: Verify certificates and generate catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          export BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          export SIGNER_SHA256="$(cat .github/extension-signing.sha256)"
+          mapfile -t apks < <(find "$HOME/apk-artifacts" -name '*.apk')
+          [[ "${#apks[@]}" -eq "$(wc -l < .github/nessuki-modules.txt)" ]]
+          for apk in "${apks[@]}"; do
+            "$BUILD_TOOLS/apksigner" verify --print-certs "$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $SIGNER_SHA256"
+          done
+          python -m pip install 'protobuf>=7.35.1,<8'
+          cd repo
+          python ../.github/scripts/publish-repo.py '[]' true
+          test "$(jq length index.min.json)" -eq "${#apks[@]}"
+          sha256sum apk/*.apk > SHA256SUMS
+      - name: Publish verified catalog
+        working-directory: repo
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- apk icon index.json index.min.json index.pb index.html repo.json SHA256SUMS
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish signed Nessuki extensions from $GITHUB_SHA"
+          git push origin HEAD:main

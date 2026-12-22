@@ -12,3 +12,9 @@ gen
 generated-src/
 .kotlin
 *.jks
+*.p12
+*.keystore
+*.pem
+.env
+*.password
+*.apk
