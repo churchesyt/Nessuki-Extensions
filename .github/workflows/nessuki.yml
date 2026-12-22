@@ -89,7 +89,9 @@ jobs:
           mapfile -t apks < <(find "$HOME/apk-artifacts" -name '*.apk')
           [[ "${#apks[@]}" -eq "$(wc -l < .github/nessuki-modules.txt)" ]]
           for apk in "${apks[@]}"; do
-            "$BUILD_TOOLS/apksigner" verify --print-certs "$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $SIGNER_SHA256"
+            report=$("$BUILD_TOOLS/apksigner" verify --print-certs "$apk")
+            cert=$(awk '/Signer.*certificate SHA-256 digest:/ {print $NF}' <<< "$report" | sort -u)
+            [[ "$cert" == "$SIGNER_SHA256" ]] || { echo "Unexpected signing certificate"; exit 1; }
           done
           python -m pip install 'protobuf>=7.35.1,<8'
           cd repo
