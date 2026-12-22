@@ -7,7 +7,7 @@ plugins {
 
 yuzono {
     name = "PimpBunny"
-    versionCode = 17
+    versionCode = 18
     contentWarning = ContentWarning.NSFW
     libVersion = "16"
 

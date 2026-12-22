@@ -20,3 +20,5 @@ generated-src/
 *.apk
 __pycache__/
 *.py[cod]
+/compiler/bin/
+/gradle/build-logic/bin/

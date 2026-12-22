@@ -6,6 +6,7 @@ import android.annotation.SuppressLint
 import android.app.Application
 import android.os.SystemClock
 import android.util.Log
+import android.util.LruCache
 import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -55,6 +56,7 @@ abstract class PimpBunny :
     AniSource(),
     ConfigurableAnimeSource {
     private val preferences by getPreferencesLazy()
+    private val catalogCovers = LruCache<String, String>(300)
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
         val qualities = arrayOf("1440p", "1080p", "720p", "480p", "360p")
@@ -190,6 +192,9 @@ abstract class PimpBunny :
                 thumbnail_url = img?.absUrl("data-src")?.ifBlank { img.absUrl("src") }
             }
         }.distinctBy { it.url }
+        items.forEach { item ->
+            item.thumbnail_url?.toHttpUrlOrNull()?.let { catalogCovers.put(item.url.trimEnd('/'), it.toString()) }
+        }
         val next = doc.selectFirst("a[rel=next], li:last-child a[class^=includes-pagination-arrow][href], a[href*=?page=${page + 1}]") != null
         return AnimesPage(items, items.isNotEmpty() && next)
     }
@@ -219,7 +224,11 @@ abstract class PimpBunny :
         return SAnime.create().apply {
             url = anime.url
             title = doc.select("h1").text().ifBlank { doc.select("meta[property=og:title]").attr("content") }.ifBlank { anime.title }
-            thumbnail_url = doc.select("meta[property=og:image]").attr("abs:content").ifBlank { anime.thumbnail_url }
+            // The app may return a previously saved social image instead of the current catalog cover.
+            thumbnail_url = catalogCovers.get(anime.url.trimEnd('/'))
+                ?: anime.thumbnail_url?.toHttpUrlOrNull()?.toString()
+                ?: doc.selectFirst("video[poster]")?.absUrl("poster")?.toHttpUrlOrNull()?.toString()
+                ?: doc.selectFirst("meta[property=og:image]")?.absUrl("content")?.toHttpUrlOrNull()?.toString()
             description = doc.select("meta[name=description]").attr("content")
             status = SAnime.COMPLETED
         }
