@@ -1,0 +1,28 @@
+name: Compare Yuzono
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '25 13 * * 1'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Report incoming commits without running upstream code
+        run: |
+          git fetch --no-tags https://github.com/yuzono/anime-extensions.git master
+          base=$(git merge-base HEAD FETCH_HEAD)
+          {
+            echo "## Yuzono ? $(git rev-list --count "$base"..FETCH_HEAD) incoming commits"
+            echo "Base `$base`"
+            echo '~~~'
+            git log --oneline "$base"..FETCH_HEAD | head -100
+            git diff --stat "$base" FETCH_HEAD -- src/en/hentaihaven lib/hlsdash
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"

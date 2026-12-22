@@ -1,80 +1,30 @@
-<div align="center">
+# Nessuki Extensions
 
-|                                                                                                                          Install on Anikku                                                                                                                           |                                            Build                                             |                                                                                 Discord                                                                                 |
-|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:--------------------------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
-| [![Install](https://img.shields.io/badge/Click%20here%20to%20install%20repo-gray?style=flat&labelColor=red)](https://intradeus.github.io/http-protocol-redirector/?r=aniyomi://add-repo?url=https://raw.githubusercontent.com/yuzono/anime-repo/repo/index.min.json) | ![CI](https://github.com/yuzono/anime-extensions/actions/workflows/build_push.yml/badge.svg) | [![Discord](https://img.shields.io/discord/1377136877491982366.svg?label=&labelColor=6A7EC2&color=7389D8&logo=discord&logoColor=FFFFFF)](https://discord.gg/85MZhUX688) |
+Fork de [Y?z?n?](https://github.com/yuzono/anime-extensions) para Nessuki. Conserva el c?digo completo bajo [Apache 2.0](LICENSE) y publica ?nicamente los m?dulos de [la lista de compilaci?n](.github/nessuki-modules.txt). El [README original](UPSTREAM.md) corresponde al proyecto de origen.
 
-![Visitor Count](https://count.getloli.com/get/@yuzono?theme=capoo-2)
-</div>
+## Instalar
 
-# ![app icon](./.github/readme-images/app-icon.png) Anikku/Animiru Extensions
-Anikku/Animiru is a free and open source anime player for Android 8.0 and above.
+A?ade esta URL en los repositorios de extensiones de anime de Nessuki.
 
-This repository contains the available extension catalogues for the [Anikku](https://github.com/komikku-app/anikku) or [Animiru](https://github.com/animiruorg/animiru) forks.
-
-## Recommended apps
-
-### [Anikku](https://github.com/komikku-app/anikku)
-
-### [Animiru](https://github.com/animiruorg/animiru)
-
-## How to add the repo
-
-**If you are new to repository/extensions, please read the [Yūzōnō Getting Started guide](https://yuzono.github.io/docs/guides/getting-started#adding-the-extension-repo) first.**
-
-* You can add our repo by visiting the [Yūzōnō Website](https://yuzono.github.io/add-repo-ani)
-* Otherwise, copy & paste the following URL:
-
-```html
-https://raw.githubusercontent.com/yuzono/anime-repo/repo/index.min.json
+```
+https://raw.githubusercontent.com/churchesyt/Nessuki-Extensions-Repo/main/index.min.json
 ```
 
-### Manual downloads
+[Cat?logo, firma y migraci?n](https://github.com/churchesyt/Nessuki-Extensions-Repo) ? [Compilaciones](https://github.com/churchesyt/Nessuki-Extensions/actions/workflows/nessuki.yml)
 
-If you prefer to directly download the APK files, they are available via [website](https://yuzono.github.io/extensions-aniyomi/) or directly in this GitHub repository in the [`repo` branch](https://github.com/yuzono/anime-repo/tree/repo/apk).
+## HentaiHaven 16.12
 
-## Requests
+La edici?n para Nessuki conserva el paquete y el identificador de fuente de Y?z?n?. Android exige cambiar de firma desinstalando primero la extensi?n original. Guarda una copia de la biblioteca y anota las preferencias antes del cambio. No elimines la aplicaci?n principal ni las series. Si ambos cat?logos ofrecen el mismo paquete, comprueba el origen antes de instalar.
 
-To request a new source or bug fix, [create an issue](https://github.com/yuzono/aniyomi-extensions/issues/new/choose).
+En los ajustes de la fuente elige **HLS Auto**. Esta opci?n deja que el reproductor lea el manifiesto maestro directamente y seleccione el audio. Las opciones de calidad fija siguen utilizando el servidor DASH de Y?z?n?. Prueba un episodio, avanza varios minutos, sal y vuelve a entrar. Comprueba el audio, la posici?n, los subt?tulos y el consumo al cerrar. La reanudaci?n en cada dispositivo requiere verificaci?n.
 
-Please note that creating an issue does not mean that the source will be added or fixed in a timely
-fashion, because the work is volunteer-based. Some sources may also be impossible to do or prohibitively
-difficult to maintain.
+## Publicar
 
-If you would like to see a request fulfilled and have the necessary skills to do so, consider contributing!
-Issues are up-for-grabs for any developer if there is no assigned user already.
+1. A?ade una ruta como `en/hentaihaven` por l?nea en `.github/nessuki-modules.txt`. Mant?n ah? todos los m?dulos que deban permanecer en el cat?logo. La publicaci?n reconstruye el ?ndice completo de esa lista.
+2. Sube el `versionCode` de cada m?dulo modificado por encima de su versi?n publicada. Ejecuta `./gradlew :src:en:hentaihaven:spotlessCheck :src:en:hentaihaven:assembleDebug` para una prueba local con JDK 25 y Android SDK.
+3. Los cambios de c?digo en `master` y la ejecuci?n manual de **Nessuki Extensions** compilan los m?dulos seleccionados. El segundo trabajo verifica el certificado, genera ?ndices JSON y protobuf, iconos y sumas SHA-256 y actualiza el cat?logo.
+4. Los secretos de Actions son `SIGNING_KEY`, `ALIAS`, `KEY_STORE_PASSWORD`, `KEY_PASSWORD` y `CATALOG_DEPLOY_KEY`. La ?ltima clave solo escribe en el repositorio de distribuci?n. Mant?n una copia privada de la firma y nunca la incluyas en Git.
 
-## Contributing
+## Actualizar desde Y?z?n?
 
-Contributions are welcome!
-
-Check out the repo's [issue backlog](https://github.com/yuzono/anime-extensions/issues) for source requests and bug reports.
-
-To get started with development, see [CONTRIBUTING.md](./CONTRIBUTING.md).
-
-It might also be good to read our [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md).
-
-## License
-
-    Copyright 2015 Javier Tomás
-
-    Licensed under the Apache License, Version 2.0 (the "License");
-    you may not use this file except in compliance with the License.
-    You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-    Unless required by applicable law or agreed to in writing, software
-    distributed under the License is distributed on an "AS IS" BASIS,
-    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-    See the License for the specific language governing permissions and
-    limitations under the License.
-
-## Disclaimer
-
-This project does not have any affiliation with the content providers available.
-
-This project is not affiliated with Anikku/Animiru. Don't ask for help about these extensions at the
-official support means of Anikku/Animiru. All credits to the codebase goes to the original contributors.
-
-The developer of this application does not have any affiliation with the content providers available.
+El flujo **Compare Yuzono** revisa las novedades cada lunes y admite ejecuci?n manual. Para preparar una integraci?n local, parte de un clon limpio y ejecuta `./sync-yuzono.ps1` en PowerShell. El script crea una rama de revisi?n y deja el merge sin confirmar. Revisa las diferencias en Gradle, c?digo y automatizaciones antes de ejecutar el proyecto. Los flujos originales est?n archivados en `.github/upstream-workflows`. Resuelve los conflictos, verifica las versiones y prueba el resultado antes de integrar en `master`. Para cancelar un merge activo usa `git merge --abort`.
