@@ -24,15 +24,30 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Document
+import java.io.IOException
+import java.security.cert.CertPathValidatorException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLHandshakeException
 
 @Source
 abstract class Rule34Video :
     AnimeHttpSource(),
     ConfigurableAnimeSource {
 
-    override val supportsLatest = false
+    override val supportsLatest = true
 
-    override val client = network.client
+    override val client = network.client.newBuilder()
+        .addInterceptor { chain ->
+            try {
+                chain.proceed(chain.request())
+            } catch (e: SSLHandshakeException) {
+                if (generateSequence<Throwable>(e) { it.cause }.none { it is CertificateException || it is CertPathValidatorException }) {
+                    throw e
+                }
+                throw IOException("Rule34Video: cannot verify the server certificate. Check your device date or try again later.", e)
+            }
+        }
+        .build()
 
     private val noRedirectClient by lazy {
         client.newBuilder().followRedirects(false).build()
@@ -78,8 +93,8 @@ abstract class Rule34Video :
     }
 
     // =============================== Latest ===============================
-    override fun latestUpdatesRequest(page: Int): Request = throw UnsupportedOperationException()
-    override fun latestUpdatesParse(response: Response): AnimesPage = throw UnsupportedOperationException()
+    override fun latestUpdatesRequest(page: Int): Request = popularAnimeRequest(page)
+    override fun latestUpdatesParse(response: Response): AnimesPage = popularAnimeParse(response)
 
     // =============================== Search ===============================
     override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
@@ -244,17 +259,19 @@ abstract class Rule34Video :
         return episodeListParse(response)
     }
 
-    override fun seasonListParse(response: Response): List<SAnime> = throw UnsupportedOperationException()
+    override fun seasonListParse(response: Response): List<SAnime> = emptyList()
 
     // ============================ Video Links =============================
-    override suspend fun getHosterList(episode: SEpisode): List<Hoster> = listOf(
+    override suspend fun getHosterList(episode: SEpisode): List<Hoster> = hostersFor(episode.url)
+
+    override fun hosterListParse(response: Response): List<Hoster> = hostersFor(response.request.url.encodedPath)
+
+    private fun hostersFor(url: String): List<Hoster> = listOf(
         Hoster(
             hosterName = "Rule34Video",
-            hosterUrl = episode.url,
+            hosterUrl = url,
         ),
     )
-
-    override fun hosterListParse(response: Response): List<Hoster> = throw UnsupportedOperationException()
 
     override suspend fun getVideoList(hoster: Hoster): List<Video> {
         val requestUrl = if (hoster.hosterUrl.startsWith("http")) {
